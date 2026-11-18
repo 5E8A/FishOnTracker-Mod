@@ -44,7 +44,7 @@ public class FishontrackerClient implements ClientModInitializer {
 
         ScanKeyBinds.scanToggle = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.fishontracker.scan_toggle",
-            InputConstants.Type.KEYSYM,
+            InputConstants.Type.KEYBOARD,
             InputConstants.UNKNOWN.getValue(),
             category));
     }

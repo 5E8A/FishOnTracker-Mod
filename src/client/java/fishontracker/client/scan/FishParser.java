@@ -17,8 +17,8 @@ public class FishParser {
         if (stack == null || stack.isEmpty()) return false;
 
         return stack.is(Items.COD)
-            || stack.is(Items.WHITE_DYE)
-            || stack.is(Items.BLACK_DYE)
+            || stack.is(Items.DYE.white())
+            || stack.is(Items.DYE.black())
             || stack.is(Items.GOLD_INGOT)
             || stack.is(Items.DRIED_KELP)
             || stack.is(Items.PRISMARINE_SHARD)
@@ -40,11 +40,11 @@ public class FishParser {
 
     private static String resolveFishId(ItemStack stack) {
 
-        if (stack.is(Items.WHITE_DYE)) {
+        if (stack.is(Items.DYE.white())) {
             return "albino_fish";
         }
 
-        if (stack.is(Items.BLACK_DYE)) {
+        if (stack.is(Items.DYE.black())) {
             return "melanistic_fish";
         }
 

@@ -61,9 +61,9 @@ public class ItemFilter {
         ALLOWED_ITEMS.add(Items.BAKED_POTATO);
         ALLOWED_ITEMS.add(Items.BONE);
         ALLOWED_ITEMS.add(Items.PRISMARINE_SHARD);
-        ALLOWED_ITEMS.add(Items.LIGHT_BLUE_DYE);
-        ALLOWED_ITEMS.add(Items.WHITE_DYE);
-        ALLOWED_ITEMS.add(Items.BLACK_DYE);
+        ALLOWED_ITEMS.add(Items.DYE.lightBlue());
+        ALLOWED_ITEMS.add(Items.DYE.white());
+        ALLOWED_ITEMS.add(Items.DYE.black());
         ALLOWED_ITEMS.add(Items.GOLD_INGOT);
         ALLOWED_ITEMS.add(Items.DRIED_KELP);
         ALLOWED_ITEMS.add(Items.ROTTEN_FLESH);

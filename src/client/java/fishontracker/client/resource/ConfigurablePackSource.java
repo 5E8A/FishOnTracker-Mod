@@ -7,6 +7,7 @@ import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackMetadataResources;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
@@ -211,13 +212,13 @@ public final class ConfigurablePackSource implements RepositorySource {
 
     private record FixedResources(PackResources pack) implements Pack.ResourcesSupplier {
         @Override
-        public PackResources openPrimary(PackLocationInfo location) {
+        public PackMetadataResources openMetadata(PackLocationInfo location) {
             return pack;
         }
 
         @Override
-        public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
-            return pack;
+        public java.util.stream.Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata) {
+            return java.util.stream.Stream.of(pack);
         }
     }
 

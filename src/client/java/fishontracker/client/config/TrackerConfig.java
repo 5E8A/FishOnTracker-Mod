@@ -185,7 +185,9 @@ public class TrackerConfig {
                         java.io.File dir = FabricLoader.getInstance().getConfigDir()
                             .resolve("fishontracker/exports").toFile();
                         if (!dir.exists()) dir.mkdirs();
-                        Util.getPlatform().openFile(dir);
+                        if (java.awt.Desktop.isDesktopSupported()) {
+                            java.awt.Desktop.getDesktop().open(dir);
+                        }
                     } catch (Exception e) {
                         Fishontracker.LOGGER.error("Failed to open exports folder", e);
                     }
