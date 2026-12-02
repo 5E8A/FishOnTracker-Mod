@@ -29,7 +29,7 @@ public class ItemStackTooltipMixin {
 
         ItemStack stack = (ItemStack) (Object) this;
         boolean isArmor = TrackerConfig.INSTANCE.shorterArmorTooltips && (stack.is(net.minecraft.world.item.Items.LEATHER_CHESTPLATE) || stack.is(net.minecraft.world.item.Items.LEATHER_LEGGINGS) || stack.is(net.minecraft.world.item.Items.LEATHER_BOOTS));
-        boolean isFish = TrackerConfig.INSTANCE.shorterFishTooltips && (stack.is(net.minecraft.world.item.Items.COD) || stack.is(net.minecraft.world.item.Items.WHITE_DYE) || stack.is(net.minecraft.world.item.Items.BLACK_DYE) || stack.is(net.minecraft.world.item.Items.GOLD_INGOT) || stack.is(net.minecraft.world.item.Items.DRIED_KELP) || stack.is(net.minecraft.world.item.Items.PRISMARINE_SHARD) || stack.is(net.minecraft.world.item.Items.BONE) || stack.is(net.minecraft.world.item.Items.ROTTEN_FLESH));
+        boolean isFish = TrackerConfig.INSTANCE.shorterFishTooltips && stack.is(net.minecraft.world.item.Items.COD);
         boolean isPet = TrackerConfig.INSTANCE.shorterPetTooltips && stack.is(net.minecraft.world.item.Items.PLAYER_HEAD) && (PetParser.isPet(stack) || isPetByLore(stack));
         if (!isArmor && !isFish && !isPet) return;
 
@@ -134,7 +134,9 @@ public class ItemStackTooltipMixin {
             }
         }
 
-        cir.setReturnValue(filtered);
+        if (!filtered.equals(lines)) {
+            cir.setReturnValue(filtered);
+        }
     }
 
     private static boolean isPetByLore(ItemStack stack) {
@@ -150,34 +152,67 @@ public class ItemStackTooltipMixin {
     }
 
     private static Component simplifyPetStatLine(Component line) {
-        List<Component> siblings = line.getSiblings();
-        if (siblings.isEmpty()) return null;
-        List<Component> result = new ArrayList<>();
-        boolean changed = false;
-        boolean skipNext = false;
-        for (int i = 0; i < siblings.size(); i++) {
-            if (skipNext) { skipNext = false; continue; }
-            Component s = siblings.get(i);
-            String text = s.getString().trim();
-            if (text.equals("/") && i > 0 && i + 1 < siblings.size()) {
-                String prevText = siblings.get(i - 1).getString().trim();
-                String nextText = siblings.get(i + 1).getString().trim();
-                if (prevText.equals(nextText) && !prevText.isEmpty()) {
-                    // Skip "/" and the duplicate number.
-                    skipNext = true;
-                    changed = true;
-                    continue;
-                }
+        if (!line.getString().contains("/")) return null;
+
+        // The stat line is a nested chain (each component has a single sibling).
+        // Flatten into leaves (text + resolved style), find a "/" whose neighbours
+        // have matching numeric cores, and rebuild without the "/" and the
+        // duplicate number. Rebuilding (instead of mutating) is required because
+        // MutableComponent.getSiblings() returns an immutable list on 26.3.
+        // Styles are resolved via applyTo() so inheritance is preserved.
+        List<Component> leaves = new ArrayList<>();
+        collectLeaves(line, net.minecraft.network.chat.Style.EMPTY, leaves);
+        if (leaves.size() < 4) return null;
+
+        int slashIdx = -1;
+        for (int i = 1; i < leaves.size() - 1; i++) {
+            if (!leaves.get(i).getString().trim().equals("/")) continue;
+            String prev = numericCore(leaves.get(i - 1).getString());
+            String next = numericCore(leaves.get(i + 1).getString());
+            if (!prev.isEmpty() && prev.equals(next)) {
+                slashIdx = i;
+                break;
             }
-            result.add(s);
         }
-        if (!changed) return null;
-        net.minecraft.network.chat.MutableComponent out = net.minecraft.network.chat.Component.empty();
-        out.setStyle(line.getStyle());
-        for (Component s : result) {
-            out.append(s);
+        if (slashIdx == -1) return null;
+
+        net.minecraft.network.chat.MutableComponent out =
+            net.minecraft.network.chat.Component.literal(leaves.get(0).getString())
+                .setStyle(leaves.get(0).getStyle());
+        for (int i = 1; i < leaves.size(); i++) {
+            if (i == slashIdx || i == slashIdx + 1) continue;
+            out.append(net.minecraft.network.chat.Component.literal(leaves.get(i).getString())
+                .setStyle(leaves.get(i).getStyle()));
         }
         return out;
+    }
+
+    private static void collectLeaves(Component c, net.minecraft.network.chat.Style parentStyle, List<Component> out) {
+        net.minecraft.network.chat.Style own = c.getStyle();
+        net.minecraft.network.chat.Style effective = own.applyTo(parentStyle);
+        String t = ownText(c);
+        if (!t.isEmpty()) {
+            out.add(net.minecraft.network.chat.Component.literal(t).setStyle(effective));
+        }
+        for (Component s : c.getSiblings()) {
+            collectLeaves(s, effective, out);
+        }
+    }
+
+    private static String ownText(Component c) {
+        if (c.getContents() instanceof net.minecraft.network.chat.contents.PlainTextContents p) {
+            return p.text();
+        }
+        return "";
+    }
+
+    private static String numericCore(String s) {
+        String t = s.trim();
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        if (i < t.length() && (t.charAt(i) == '+' || t.charAt(i) == '-')) { sb.append(t.charAt(i)); i++; }
+        while (i < t.length() && Character.isDigit(t.charAt(i))) { sb.append(t.charAt(i)); i++; }
+        return sb.toString();
     }
 
     private static String stripPrivate(String s) {
