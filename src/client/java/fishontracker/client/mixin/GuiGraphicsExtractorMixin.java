@@ -21,13 +21,14 @@ import java.util.List;
 public class GuiGraphicsExtractorMixin {
 
     @Inject(
-        method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;)V",
+        method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",
         at = @At("RETURN"))
     private void fishontracker$endTooltipRun(Font font,
                                              List<ClientTooltipComponent> components,
                                              int x, int y,
                                              ClientTooltipPositioner positioner,
                                              Identifier style,
+                                             boolean bl,
                                              CallbackInfo ci) {
         TooltipFixContext.end();
     }

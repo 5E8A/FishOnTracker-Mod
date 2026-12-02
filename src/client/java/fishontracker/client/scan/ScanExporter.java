@@ -7,7 +7,6 @@ import fishontracker.client.config.TrackerConfig;
 import fishontracker.client.util.ChatUtil;
 import fishontracker.client.util.TextUtil;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 
 import java.io.File;
@@ -65,15 +64,22 @@ final class ScanExporter {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         String json = gson.toJson(finalExport);
 
-        Minecraft client = Minecraft.getInstance();
+        boolean copied = false;
         if (TrackerConfig.INSTANCE.autoCopyToClipboard) {
-            client.keyboardHandler.setClipboard(json);
+            try {
+                java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new java.awt.datatransfer.StringSelection(json), null);
+                copied = true;
+            } catch (Throwable t) {
+                Fishontracker.LOGGER.warn("Clipboard copy failed; saving to file only", t);
+                copied = false;
+            }
         }
         saveToFile(json);
 
         int containerCount = containers.size();
         int uniqueEntries = customById.size() + simpleById.size();
-        String scanMessage = "\u00a7a\u25b6 Scan complete! Recorded " + containerCount + " " + (containerCount == 1 ? "container" : "containers") + " (" + totalQuantity + " " + (totalQuantity == 1 ? "item" : "items") + ", " + uniqueEntries + " unique). " + (TrackerConfig.INSTANCE.autoCopyToClipboard ? "JSON copied to clipboard & saved to file!" : "JSON saved to file!");
+        String scanMessage = "\u00a7a\u25b6 Scan complete! Recorded " + containerCount + " " + (containerCount == 1 ? "container" : "containers") + " (" + totalQuantity + " " + (totalQuantity == 1 ? "item" : "items") + ", " + uniqueEntries + " unique). " + (copied ? "JSON copied to clipboard & saved to file!" : "JSON saved to file!");
         ChatUtil.chat(scanMessage);
     }
 
