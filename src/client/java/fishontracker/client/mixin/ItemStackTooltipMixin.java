@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -29,7 +30,7 @@ public class ItemStackTooltipMixin {
 
         ItemStack stack = (ItemStack) (Object) this;
         boolean isArmor = TrackerConfig.INSTANCE.shorterArmorTooltips && (stack.is(net.minecraft.world.item.Items.LEATHER_CHESTPLATE) || stack.is(net.minecraft.world.item.Items.LEATHER_LEGGINGS) || stack.is(net.minecraft.world.item.Items.LEATHER_BOOTS));
-        boolean isFish = TrackerConfig.INSTANCE.shorterFishTooltips && stack.is(net.minecraft.world.item.Items.COD);
+        boolean isFish = TrackerConfig.INSTANCE.shorterFishTooltips && (isFishItem(stack) || isFishByLore(stack));
         boolean isPet = TrackerConfig.INSTANCE.shorterPetTooltips && stack.is(net.minecraft.world.item.Items.PLAYER_HEAD) && (PetParser.isPet(stack) || isPetByLore(stack));
         if (!isArmor && !isFish && !isPet) return;
 
@@ -69,21 +70,33 @@ public class ItemStackTooltipMixin {
             filtered.removeIf(line -> {
                 String stripped = stripPrivate(line.getString());
                 if (stripped.isEmpty()) return false;
-                return TextUtil.normalizeFancyText(line.getString()).toLowerCase().contains("ecosystem");
+                String norm = TextUtil.normalizeFancyText(line.getString()).toLowerCase();
+                return norm.contains("ecosystem");
             });
+
             for (int i = 0; i < filtered.size() - 1; i++) {
                 String raw = filtered.get(i).getString();
                 String stripped = stripPrivate(raw);
-                boolean isRarityStarLine = stripped.length() <= 3
-                    && raw.chars().anyMatch(c -> c >= 0xE000 && c <= 0xF8FF);
-                if (isRarityStarLine) {
-                    String nextStripped = stripPrivate(filtered.get(i + 1).getString());
-                    if (!nextStripped.isEmpty()) {
+                if (isRarityStarGlyphLine(raw, stripped)) {
+                    int removed = 0;
+                    while (i + 1 < filtered.size() && removed < 2) {
+                        String nextNorm = TextUtil.normalizeFancyText(filtered.get(i + 1).getString()).toLowerCase();
+                        if (nextNorm.contains(":")) break;
+                        // Stop at divider-like separator lines.
+                        String nextStripped = stripPrivate(filtered.get(i + 1).getString());
+                        if (nextStripped.isEmpty() && removed > 0) break;
                         filtered.remove(i + 1);
+                        removed++;
                     }
                     break;
                 }
             }
+
+            // Combined rarity+variant lines like "Rare + albino" (not covered by star-line removal).
+            filtered.removeIf(line -> {
+                String norm = TextUtil.normalizeFancyText(line.getString()).toLowerCase();
+                return isFishVariantRarityLine(norm);
+            });
         }
 
         // --- Pet ---
@@ -91,8 +104,7 @@ public class ItemStackTooltipMixin {
             for (int i = 0; i < filtered.size() - 1; i++) {
                 String raw = filtered.get(i).getString();
                 String stripped = stripPrivate(raw);
-                boolean isRarityStarLine = stripped.length() <= 3
-                    && raw.chars().anyMatch(c -> c >= 0xE000 && c <= 0xF8FF);
+                boolean isRarityStarLine = isRarityStarGlyphLine(raw, stripped);
                 if (isRarityStarLine) {
                     String nextStripped = stripPrivate(filtered.get(i + 1).getString());
                     if (!nextStripped.isEmpty()) {
@@ -139,6 +151,20 @@ public class ItemStackTooltipMixin {
         }
     }
 
+    private static boolean isFishByLore(ItemStack stack) {
+        net.minecraft.world.item.component.ItemLore lore = stack.get(net.minecraft.core.component.DataComponents.LORE);
+        if (lore == null) return false;
+        boolean hasEcosystem = false;
+        boolean hasWeight = false;
+        for (net.minecraft.network.chat.Component line : lore.lines()) {
+            String norm = TextUtil.normalizeFancyText(line.getString()).toLowerCase();
+            if (norm.contains("ecosystem:") || norm.contains("fish group:") || norm.contains("lifestyle:")) hasEcosystem = true;
+            if (norm.contains("weight:") || norm.contains("length:")) hasWeight = true;
+            if (hasEcosystem && hasWeight) return true;
+        }
+        return false;
+    }
+
     private static boolean isPetByLore(ItemStack stack) {
         String name = stack.getHoverName().getString().toLowerCase();
         if (name.contains("pet") && !name.contains("amulet") && !name.contains("skin") && !name.contains("trail")) return true;
@@ -154,12 +180,39 @@ public class ItemStackTooltipMixin {
     private static Component simplifyPetStatLine(Component line) {
         if (!line.getString().contains("/")) return null;
 
-        // The stat line is a nested chain (each component has a single sibling).
-        // Flatten into leaves (text + resolved style), find a "/" whose neighbours
-        // have matching numeric cores, and rebuild without the "/" and the
-        // duplicate number. Rebuilding (instead of mutating) is required because
-        // MutableComponent.getSiblings() returns an immutable list on 26.3.
-        // Styles are resolved via applyTo() so inheritance is preserved.
+        // Fast path: flat siblings (keeps original component objects/styles intact).
+        List<Component> siblings = line.getSiblings();
+        if (!siblings.isEmpty()) {
+            List<Component> result = new ArrayList<>(siblings.size());
+            boolean changed = false;
+            boolean skipNext = false;
+            for (int i = 0; i < siblings.size(); i++) {
+                if (skipNext) { skipNext = false; continue; }
+                Component s = siblings.get(i);
+                String text = s.getString().trim();
+                if (text.equals("/") && i > 0 && i + 1 < siblings.size()) {
+                    String prevText = numericCore(siblings.get(i - 1).getString());
+                    String nextText = numericCore(siblings.get(i + 1).getString());
+                    if (!prevText.isEmpty() && prevText.equals(nextText)) {
+                        skipNext = true;
+                        changed = true;
+                        continue;
+                    }
+                }
+                result.add(s);
+            }
+            if (changed) {
+                net.minecraft.network.chat.MutableComponent out = net.minecraft.network.chat.Component.empty();
+                out.setStyle(line.getStyle());
+                for (Component s : result) {
+                    out.append(s);
+                }
+                return out;
+            }
+            // If no match in flat siblings, fall through to nested-chain handling.
+        }
+
+        // Nested-chain case (26.3+): flatten leaves (text + resolved style) and rebuild.
         List<Component> leaves = new ArrayList<>();
         collectLeaves(line, net.minecraft.network.chat.Style.EMPTY, leaves);
         if (leaves.size() < 4) return null;
@@ -177,9 +230,8 @@ public class ItemStackTooltipMixin {
         if (slashIdx == -1) return null;
 
         net.minecraft.network.chat.MutableComponent out =
-            net.minecraft.network.chat.Component.literal(leaves.get(0).getString())
-                .setStyle(leaves.get(0).getStyle());
-        for (int i = 1; i < leaves.size(); i++) {
+            net.minecraft.network.chat.Component.empty().setStyle(line.getStyle());
+        for (int i = 0; i < leaves.size(); i++) {
             if (i == slashIdx || i == slashIdx + 1) continue;
             out.append(net.minecraft.network.chat.Component.literal(leaves.get(i).getString())
                 .setStyle(leaves.get(i).getStyle()));
@@ -211,8 +263,52 @@ public class ItemStackTooltipMixin {
         StringBuilder sb = new StringBuilder();
         int i = 0;
         if (i < t.length() && (t.charAt(i) == '+' || t.charAt(i) == '-')) { sb.append(t.charAt(i)); i++; }
-        while (i < t.length() && Character.isDigit(t.charAt(i))) { sb.append(t.charAt(i)); i++; }
+        boolean sawDot = false;
+        while (i < t.length()) {
+            char ch = t.charAt(i);
+            if (Character.isDigit(ch)) {
+                sb.append(ch);
+                i++;
+                continue;
+            }
+            if (ch == '.' && !sawDot) {
+                sawDot = true;
+                sb.append(ch);
+                i++;
+                continue;
+            }
+            break;
+        }
         return sb.toString();
+    }
+
+    private static boolean isRarityStarGlyphLine(String raw, String stripped) {
+        // Pure rarity glyph line (PUA star icons). Do not match numeric/value lines like "1.5"
+        // that may appear alongside PUA icons.
+        return stripped.isEmpty()
+            && raw.chars().anyMatch(c -> c >= 0xE000 && c <= 0xF8FF);
+    }
+
+    private static boolean isFishVariantRarityLine(String norm) {
+        boolean hasRarity = norm.contains("common") || norm.contains("rare")
+            || norm.contains("epic") || norm.contains("legendary")
+            || norm.contains("mythic") || norm.contains("special")
+            || norm.contains("normal");
+        boolean hasKnownVariant = norm.contains("albino") || norm.contains("melanistic")
+            || norm.contains("trophy") || norm.contains("fabled")
+            || norm.contains("alternate") || norm.contains("spooky")
+            || norm.contains("zombie") || norm.contains("frozen")
+            || norm.contains("candy cane") || norm.contains("candycane")
+            || norm.contains("gingerbread") || norm.contains("snowman")
+            || norm.contains("festive") || norm.contains("ornament");
+
+        // "Rare + albino" / "Common + frozen" / any "[rarity] + [variant]" combo.
+        if (hasRarity && norm.contains("+")) return true;
+        // Known variant keyword paired with rarity on the same line.
+        if (hasKnownVariant && hasRarity) return true;
+        // Known variant keyword in a "+" combo even if rarity word is unrecognized.
+        if (hasKnownVariant && norm.contains("+")) return true;
+        return false;
     }
 
     private static String stripPrivate(String s) {
@@ -225,5 +321,20 @@ public class ItemStackTooltipMixin {
             sb.append(ch);
         }
         return sb.toString();
+    }
+
+
+    private static boolean isFishItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        return stack.is(Items.COD)
+            || stack.is(Items.WHITE_DYE)
+            || stack.is(Items.BLACK_DYE)
+            || stack.is(Items.GOLD_INGOT)
+            || stack.is(Items.DRIED_KELP)
+            || stack.is(Items.PRISMARINE_SHARD)
+            || stack.is(Items.BONE)
+            || stack.is(Items.ROTTEN_FLESH)
+            || stack.is(Items.RED_DYE)
+            || stack.is(Items.LIGHT_BLUE_DYE);
     }
 }

@@ -130,66 +130,91 @@ public class TrackerConfig {
     private static ConfigCategory generalCategory() {
         return ConfigCategory.createBuilder()
             .name(Component.literal("General"))
-            .option(Option.<Boolean>createBuilder()
-                .name(Component.literal("Include Profile Data"))
-                .description(description(
-                    "Includes your username and level in the exported JSON. "
-                        + "Turn this off if you only want to share the item list."))
-                .binding(
-                    true,
-                    () -> INSTANCE.includeProfileData,
-                    val -> INSTANCE.includeProfileData = val
-                )
-                .controller(BooleanControllerBuilder::create)
+            .group(OptionGroup.createBuilder()
+                .name(Component.literal("Scan"))
+                .option(Option.<Boolean>createBuilder()
+                    .name(Component.literal("Include Profile Data"))
+                    .description(description(
+                        "Includes your username and level in the exported JSON. "
+                            + "Turn this off if you only want to share the item list."))
+                    .binding(
+                        true,
+                        () -> INSTANCE.includeProfileData,
+                        val -> INSTANCE.includeProfileData = val
+                    )
+                    .controller(BooleanControllerBuilder::create)
+                    .build())
+                .option(Option.<Boolean>createBuilder()
+                    .name(Component.literal("Include Cash Balance"))
+                    .description(description(
+                        "Includes your cash balance in the exported JSON."))
+                    .binding(
+                        true,
+                        () -> INSTANCE.includeCashBalance,
+                        val -> INSTANCE.includeCashBalance = val
+                    )
+                    .controller(BooleanControllerBuilder::create)
+                    .build())
+                .option(Option.<Boolean>createBuilder()
+                    .name(Component.literal("Auto-Copy To Clipboard"))
+                    .description(description(
+                        "Automatically copies the exported JSON to the clipboard after a scan."))
+                    .binding(
+                        true,
+                        () -> INSTANCE.autoCopyToClipboard,
+                        val -> INSTANCE.autoCopyToClipboard = val
+                    )
+                    .controller(BooleanControllerBuilder::create)
+                    .build())
+                .option(ButtonOption.createBuilder()
+                    .name(Component.literal("Open Scan Exports Folder"))
+                    .text(Component.literal("Open"))
+                    .description(description(
+                        "Opens the folder where scan exports are saved."))
+                    .action((screen, option) -> {
+                        try {
+                            java.io.File dir = FabricLoader.getInstance().getConfigDir()
+                                .resolve("fishontracker/exports").toFile();
+                            if (!dir.exists()) dir.mkdirs();
+                            Util.getPlatform().openFile(dir);
+                        } catch (Exception e) {
+                            Fishontracker.LOGGER.error("Failed to open scan exports folder", e);
+                        }
+                    })
+                    .build())
                 .build())
-            .option(Option.<Boolean>createBuilder()
-                .name(Component.literal("Include Cash Balance"))
-                .description(description(
-                    "Includes your cash balance in the exported JSON."))
-                .binding(
-                    true,
-                    () -> INSTANCE.includeCashBalance,
-                    val -> INSTANCE.includeCashBalance = val
-                )
-                .controller(BooleanControllerBuilder::create)
+            .group(OptionGroup.createBuilder()
+                .name(Component.literal("Textures"))
+                .option(ButtonOption.createBuilder()
+                    .name(Component.literal("Open Texture Exports Folder"))
+                    .text(Component.literal("Open"))
+                    .description(description(
+                        "Opens the folder where texture pack exports are saved."))
+                    .action((screen, option) -> {
+                        try {
+                            java.io.File dir = FabricLoader.getInstance().getConfigDir()
+                                .resolve("fishontracker/texture-exports").toFile();
+                            if (!dir.exists()) dir.mkdirs();
+                            Util.getPlatform().openFile(dir);
+                        } catch (Exception e) {
+                            Fishontracker.LOGGER.error("Failed to open texture exports folder", e);
+                        }
+                    })
+                    .build())
                 .build())
-            .option(Option.<Boolean>createBuilder()
-                .name(Component.literal("Scan Sounds"))
-                .description(description(
-                    "Plays a sound when a scan starts and stops."))
-                .binding(
-                    true,
-                    () -> INSTANCE.scanSounds,
-                    val -> INSTANCE.scanSounds = val
-                )
-                .controller(BooleanControllerBuilder::create)
-                .build())
-            .option(Option.<Boolean>createBuilder()
-                .name(Component.literal("Auto-Copy To Clipboard"))
-                .description(description(
-                    "Automatically copies the exported JSON to the clipboard after a scan."))
-                .binding(
-                    true,
-                    () -> INSTANCE.autoCopyToClipboard,
-                    val -> INSTANCE.autoCopyToClipboard = val
-                )
-                .controller(BooleanControllerBuilder::create)
-                .build())
-            .option(ButtonOption.createBuilder()
-                .name(Component.literal("Open Exports Folder"))
-                .text(Component.literal("Open"))
-                .description(description(
-                    "Opens the folder where scan exports are saved."))
-                .action((screen, option) -> {
-                    try {
-                        java.io.File dir = FabricLoader.getInstance().getConfigDir()
-                            .resolve("fishontracker/exports").toFile();
-                        if (!dir.exists()) dir.mkdirs();
-                        Util.getPlatform().openFile(dir);
-                    } catch (Exception e) {
-                        Fishontracker.LOGGER.error("Failed to open exports folder", e);
-                    }
-                })
+            .group(OptionGroup.createBuilder()
+                .name(Component.literal("Misc"))
+                .option(Option.<Boolean>createBuilder()
+                    .name(Component.literal("Sounds"))
+                    .description(description(
+                        "Plays sounds when a scan starts/stops and when a texture export completes."))
+                    .binding(
+                        true,
+                        () -> INSTANCE.scanSounds,
+                        val -> INSTANCE.scanSounds = val
+                    )
+                    .controller(BooleanControllerBuilder::create)
+                    .build())
                 .build())
             .build();
     }
@@ -198,13 +223,13 @@ public class TrackerConfig {
         return ConfigCategory.createBuilder()
             .name(Component.literal("Other"))
             .group(OptionGroup.createBuilder()
-                .name(Component.literal("FishOnMC Extras"))
+                .name(Component.literal("FishOnMC Extras / FOE+"))
                 .option(Option.<Boolean>createBuilder()
                     .name(Component.literal("Cape Offset Fix"))
                     .description(description(
                         extrasLoaded
-                            ? "[FishOnMC Extras] Removes the gap between the cape and the player's back when toggling off armor rendering."
-                            : "Unavailable - FishOnMC Extras is not installed.",
+                            ? "[FishOnMC Extras / FOE+] Removes the gap between the cape and the player's back when toggling off armor rendering."
+                            : "Unavailable - FishOnMC Extras / FOE+ is not installed.",
                         "cape_fix.png", 800, 400))
                     .binding(
                         true,
@@ -218,8 +243,8 @@ public class TrackerConfig {
                     .name(Component.literal("Colored Pet Amulet Stars"))
                     .description(description(
                         extrasLoaded
-                            ? "[FishOnMC Extras] Draws a colour matched star for the amulet equipped on a pet instead of the default yellow one."
-                            : "Unavailable - FishOnMC Extras is not installed.",
+                            ? "[FishOnMC Extras / FOE+] Draws a colour matched star for the amulet equipped on a pet instead of the default yellow one."
+                            : "Unavailable - FishOnMC Extras / FOE+ is not installed.",
                         "amulet_stars.png", 273, 60))
                     .binding(
                         true,

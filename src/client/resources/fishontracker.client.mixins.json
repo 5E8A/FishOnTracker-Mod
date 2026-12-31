@@ -15,7 +15,8 @@
 	"GuiRenderStateMixin",
 	"GuiTextRenderStateMixin",
 	"BakedSheetGlyphAccessor",
-	"PreparedTextBuilderMixin"
+	"PreparedTextBuilderMixin",
+	"FontRankIconMixin"
   ],
 	"injectors": {
 		"defaultRequire": 1
