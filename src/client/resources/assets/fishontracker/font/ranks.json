@@ -1,0 +1,21 @@
+{
+  "providers": [
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_owner.png", "ascent": 7, "height": 7, "chars": ["\uF021"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_admin.png", "ascent": 7, "height": 7, "chars": ["\uF022"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_manager.png", "ascent": 7, "height": 7, "chars": ["\uF023"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_mod.png", "ascent": 7, "height": 7, "chars": ["\uF024"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_designer.png", "ascent": 7, "height": 7, "chars": ["\uF026"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_builder.png", "ascent": 7, "height": 7, "chars": ["\uF027"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_admiral.png", "ascent": 7, "height": 7, "chars": ["\uF028"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_captain.png", "ascent": 7, "height": 7, "chars": ["\uF029"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_mariner.png", "ascent": 7, "height": 7, "chars": ["\uF030"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_sailor.png", "ascent": 7, "height": 7, "chars": ["\uF031"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_angler.png", "ascent": 7, "height": 7, "chars": ["\uF032"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_media.png", "ascent": 7, "height": 7, "chars": ["\uF066"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_communitymanager.png", "ascent": 7, "height": 7, "chars": ["\uF088"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/prefix_socialmedia.png", "ascent": 7, "height": 7, "chars": ["\uF218"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/rank_tint_box.png", "ascent": 7, "height": 7, "chars": ["\uE930"] },
+    { "type": "bitmap", "file": "fishontracker:font/rank/admiral_letter.png", "ascent": 7, "height": 7, "chars": ["\uE931"] },
+    { "type": "space", "advances": { "\uE932": -10 } }
+  ]
+}

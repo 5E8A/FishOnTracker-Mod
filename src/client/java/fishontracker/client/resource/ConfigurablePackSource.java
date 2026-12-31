@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
- * Ships the mod's optional overrides (leaves fix, short rank icons) as built-in resource packs
+ * Ships the mod's optional overrides (for example the leaves fix) as built-in resource packs
  * whose content is gated by their config toggle.
  *
  * <p>Unlike a normal built-in pack the packs are never written to {@code options.resourcePacks}.
@@ -70,7 +70,6 @@ public final class ConfigurablePackSource implements RepositorySource {
      */
     public static void register() {
         add("leaves_fix", "Leaves Fix", () -> FabricLoader.getInstance().isModLoaded("sodium") && TrackerConfig.INSTANCE.leavesFix);
-        add("short_rank_icons", "Short Rank Icons", () -> TrackerConfig.INSTANCE.shortRankIcons);
         cleanupLegacyExtraction();
     }
 
