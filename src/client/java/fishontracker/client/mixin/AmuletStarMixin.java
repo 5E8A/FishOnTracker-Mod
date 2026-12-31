@@ -2,7 +2,7 @@ package fishontracker.client.mixin;
 
 import fishontracker.client.AmuletStarTextures;
 import fishontracker.client.config.TrackerConfig;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +35,7 @@ public class AmuletStarMixin {
         cancellable = true,
         require = 0
     )
-    private void fishontracker$drawColoredAmuletStar(GuiGraphicsExtractor graphics,
+    private void fishontracker$drawColoredAmuletStar(GuiGraphics graphics,
                                                      ItemStack stack,
                                                      int x, int y,
                                                      CallbackInfo ci) {

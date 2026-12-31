@@ -42,9 +42,9 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.1.2",
-		"java": ">=25",
+		"minecraft": ">=1.21.11 <1.21.12",
+		"java": ">=21",
 		"fabric-api": "*",
-		"yet_another_config_lib_v3": ">=3.9.2+26.1-fabric"
+		"yet_another_config_lib_v3": ">=3.8.1+1.21.11-fabric"
 	}
 }

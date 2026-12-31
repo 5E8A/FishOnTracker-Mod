@@ -1,6 +1,7 @@
 package fishontracker.client.mixin;
 
 import fishontracker.client.config.TrackerConfig;
+import fishontracker.client.font.RankIconFont;
 import fishontracker.client.tooltip.StretchedDividerRenderable;
 import fishontracker.client.tooltip.StretchedFrameRenderable;
 import fishontracker.client.tooltip.TooltipFixContext;
@@ -12,6 +13,7 @@ import net.minecraft.network.chat.Style;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -29,18 +31,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class PreparedTextBuilderMixin {
 
     /**
-     * Remembers which codepoint is being prepared.
+     * Captures which codepoint is being prepared.
      *
      * <p>The codepoint has to be captured from the {@code (int, Style, int)} overload, because that
      * is the one that carries the actual character. The glyph overload that runs right after it
      * only receives the position in the text sequence, and then delegates here.</p>
      */
-    @Inject(
+    @ModifyVariable(
         method = "accept(ILnet/minecraft/network/chat/Style;I)Z",
-        at = @At("HEAD"))
-    private void fishontracker$rememberCodepoint(int index, Style style, int codepoint,
-                                                 CallbackInfoReturnable<Boolean> cir) {
+        at = @At("HEAD"),
+        argsOnly = true,
+        ordinal = 1)
+    private int fishontracker$captureCodepoint(int codepoint) {
         TooltipFixContext.setCurrentCodepoint(codepoint);
+        return codepoint;
+    }
+
+    /**
+     * Swaps rank tag glyphs to the mod's short-icon font globally (chat, tab, nametags, tooltips).
+     */
+    @ModifyVariable(
+        method = "accept(ILnet/minecraft/network/chat/Style;I)Z",
+        at = @At("HEAD"),
+        argsOnly = true,
+        ordinal = 0)
+    private Style fishontracker$shortRankFont(Style style) {
+        return RankIconFont.apply(style, TooltipFixContext.currentCodepoint());
     }
 
     @Redirect(

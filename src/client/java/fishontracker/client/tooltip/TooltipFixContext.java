@@ -1,19 +1,15 @@
 package fishontracker.client.tooltip;
 
-import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
-
-import java.util.IdentityHashMap;
-import java.util.Map;
-
 /**
- * Carries the current tooltip box width from the place the box is measured to the place the
- * frame glyphs are turned into renderables.
+ * Carries the current tooltip box width from the place the box background is drawn to the place
+ * the frame glyphs are turned into renderables.
  *
- * <p>Text rendering is deferred: {@code GuiGraphicsExtractor.tooltip} only queues
- * {@link GuiTextRenderState}s, and the glyphs are prepared later in the same frame by
- * {@code GuiRenderer.prepareText}. A plain "current tooltip" field would therefore be gone by
- * the time the glyph work happens. Instead the width is stamped onto each queued text state
- * while the tooltip is being built, and read back when that state prepares its glyphs.</p>
+ * <p>On 1.21.11 tooltip rendering is synchronous: {@code GuiGraphics.renderTooltip} draws the
+ * background through {@code TooltipRenderUtil.renderTooltipBackground} and then immediately draws
+ * each text line through {@code Font.prepareText}, which builds its glyphs with
+ * {@code Font$PreparedTextBuilder}. That means the measured width can be kept in a simple field
+ * between {@code renderTooltipBackground} and the end of {@code renderTooltip}, with per-line
+ * cleanup at the end of each {@code prepareText} call.</p>
  */
 public final class TooltipFixContext {
 
@@ -34,13 +30,7 @@ public final class TooltipFixContext {
     public static final int FRAME_GLYPH_FIRST = 0xD001;
     public static final int FRAME_GLYPH_LAST = 0xD020;
 
-    /** Box width of the tooltip currently being built, or -1 when no tooltip is being built. */
-    private static int pendingBoxWidth = -1;
-
-    /** Box width stamped onto each queued text state while a tooltip is being built. */
-    private static final Map<GuiTextRenderState, Integer> STAMPED = new IdentityHashMap<>();
-
-    /** Box width available while the glyphs of the current text state are prepared, or -1. */
+    /** Box width available while the tooltip's glyphs are prepared, or -1 outside a tooltip. */
     private static int activeBoxWidth = -1;
 
     /** Codepoint currently being turned into a renderable, or -1 outside of glyph preparation. */
@@ -108,45 +98,38 @@ public final class TooltipFixContext {
 
     /**
      * Starts a tooltip run with the measured content width. Called when the tooltip background is
-     * drawn, which happens right before the tooltip's text lines are queued.
+     * drawn, which happens right before the tooltip's text lines are drawn.
      */
     public static void begin(int contentWidth) {
-        pendingBoxWidth = contentWidth;
-    }
-
-    /** Ends the current tooltip run. */
-    public static void end() {
-        pendingBoxWidth = -1;
+        activeBoxWidth = contentWidth;
+        currentCodepoint = -1;
+        dividerTail = null;
     }
 
     /**
-     * Stamps the queued text state with the tooltip width, so the deferred glyph preparation can
-     * still see it. Only states queued while a tooltip is being built are stamped.
+     * Ends one text line's glyph preparation, keeping the tooltip width active for the next line.
+     * A strikethrough run still open at the end of a line (typically the bottom frame bar) is
+     * treated as stretchable by default; short content bars are closed explicitly during the line.
      */
-    public static void stamp(GuiTextRenderState state) {
-        if (state != null && pendingBoxWidth >= 0) {
-            STAMPED.put(state, pendingBoxWidth);
+    public static void endLine() {
+        if (activeBoxWidth < 0) {
+            return;
         }
-    }
-
-    /** Activates the stamped width for the duration of preparing one text state. */
-    public static void activate(GuiTextRenderState state) {
-        Integer width = STAMPED.remove(state);
-        activeBoxWidth = width != null ? width : -1;
-    }
-
-    /** Releases the width activated by {@link #activate(GuiTextRenderState)}. */
-    public static void deactivate() {
         if (dividerTail != null) {
-            // A run left open at the end of a text state is treated as stretchable by default
-            // (typically the bottom frame bar); short content bars are closed explicitly.
             dividerTail.setStretchable(true);
             dividerTail = null;
+        }
+        currentCodepoint = -1;
+    }
+
+    /** Ends the current tooltip run and drops all width state. */
+    public static void end() {
+        if (dividerTail != null) {
+            dividerTail.setStretchable(true);
         }
         activeBoxWidth = -1;
         currentCodepoint = -1;
         dividerTail = null;
-        STAMPED.clear();
     }
 
     /**
@@ -198,10 +181,8 @@ public final class TooltipFixContext {
 
     /** Drops any leftover state, e.g. when the resource reload swaps the font during a frame. */
     public static void reset() {
-        pendingBoxWidth = -1;
         activeBoxWidth = -1;
         currentCodepoint = -1;
         dividerTail = null;
-        STAMPED.clear();
     }
 }

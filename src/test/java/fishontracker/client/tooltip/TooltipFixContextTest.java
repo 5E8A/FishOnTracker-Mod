@@ -1,8 +1,5 @@
 package fishontracker.client.tooltip;
 
-import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
-import net.minecraft.util.FormattedCharSequence;
-import org.joml.Matrix3x2f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -120,20 +117,31 @@ class TooltipFixContextTest {
     }
 
     @Test
-    void deactivatingTheTextStateDropsThePendingDividerRun() {
+    void endingTheLineDropsThePendingDividerRun() {
         withActiveContentWidth(288);
         int growth = TooltipFixContext.stretchGrowth();
 
         StretchedDividerRenderable tail = dividerQuad(growth);
         TooltipFixContext.pushDividerQuad(tail);
 
-        TooltipFixContext.deactivate();
+        TooltipFixContext.endLine();
 
         StretchedDividerRenderable otherTail = dividerQuad(10);
         TooltipFixContext.pushDividerQuad(otherTail);
 
-        // The dropped run's tail must not be demoted by a quad from the next text state.
+        // The dropped run's tail must not be demoted by a quad from the next text line.
         assertEquals(104.0F + growth, tail.right(), 0.001F);
+    }
+
+    @Test
+    void lineEndKeepsTooltipWidthUntilTooltipEnds() {
+        withActiveContentWidth(288);
+
+        TooltipFixContext.endLine();
+        assertEquals(288 + 12 - 200, TooltipFixContext.stretchGrowth());
+
+        TooltipFixContext.end();
+        assertEquals(0, TooltipFixContext.stretchGrowth());
     }
 
     @Test
@@ -161,12 +169,6 @@ class TooltipFixContextTest {
     }
 
     private static void withActiveContentWidth(int contentWidth) {
-        GuiTextRenderState state = new GuiTextRenderState(
-            null, FormattedCharSequence.EMPTY, new Matrix3x2f(),
-            0, 0, 0, 0, false, false, null);
-
         TooltipFixContext.begin(contentWidth);
-        TooltipFixContext.stamp(state);
-        TooltipFixContext.activate(state);
     }
 }

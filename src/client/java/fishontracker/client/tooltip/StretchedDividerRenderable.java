@@ -7,7 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.font.glyphs.EffectGlyph;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import org.joml.Matrix4fc;
+import org.joml.Matrix4f;
 
 /**
  * Extends one of the server's tooltip divider bars so it ends flush with the stretched frame.
@@ -92,7 +92,7 @@ public final class StretchedDividerRenderable implements TextRenderable {
     }
 
     @Override
-    public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean notShadow) {
+    public void render(Matrix4f pose, VertexConsumer consumer, int light, boolean notShadow) {
         current().render(pose, consumer, light, notShadow);
     }
 

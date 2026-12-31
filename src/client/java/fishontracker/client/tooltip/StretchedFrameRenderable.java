@@ -8,7 +8,7 @@ import net.minecraft.client.gui.font.GlyphRenderTypes;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Style;
-import org.joml.Matrix4fc;
+import org.joml.Matrix4f;
 
 /**
  * Re-emits one of the server's frame glyphs with a wider body, so the frame spans the whole
@@ -86,7 +86,7 @@ public final class StretchedFrameRenderable implements TextRenderable.Styled {
     }
 
     @Override
-    public void render(Matrix4fc pose, VertexConsumer consumer, int light, boolean notShadow) {
+    public void render(Matrix4f pose, VertexConsumer consumer, int light, boolean notShadow) {
         if (shadowColor != 0) {
             emit(pose, consumer, light, x + shadowOffset, y + shadowOffset, shadowColor);
             if (style.isBold()) {
@@ -100,7 +100,7 @@ public final class StretchedFrameRenderable implements TextRenderable.Styled {
     }
 
     /** Draws the frame as a fixed left cap, a stretched middle, an optional emblem and a fixed right cap. */
-    private void emit(Matrix4fc pose, VertexConsumer consumer, int light,
+    private void emit(Matrix4f pose, VertexConsumer consumer, int light,
                       float penX, float penY, int argb) {
         float left = penX + bearing;
         float right = left + width;
@@ -150,14 +150,14 @@ public final class StretchedFrameRenderable implements TextRenderable.Styled {
     }
 
     /** Stretches a source column span across the given screen span. */
-    private void rail(Matrix4fc pose, VertexConsumer consumer, int light,
+    private void rail(Matrix4f pose, VertexConsumer consumer, int light,
                       float from, float to, float top, float bottom,
                       float sourceStart, float sourceEnd, int argb) {
         if (to <= from || sourceEnd <= sourceStart) return;
         quad(pose, consumer, light, from, to, top, bottom, uAt(sourceStart), uAt(sourceEnd), argb);
     }
 
-    private void quad(Matrix4fc pose, VertexConsumer consumer, int light,
+    private void quad(Matrix4f pose, VertexConsumer consumer, int light,
                       float x0, float x1, float y0, float y1,
                       float texU0, float texU1, int argb) {
         if (x1 <= x0 || y1 <= y0) return;
