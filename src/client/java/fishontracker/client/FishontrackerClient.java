@@ -2,6 +2,8 @@ package fishontracker.client;
 import fishontracker.client.scan.ScannerManager;
 import fishontracker.client.scan.ScanKeyBinds;
 import fishontracker.client.scan.ScanKeyHandler;
+import fishontracker.client.export.TextureExportManager;
+import fishontracker.client.util.ChatUtil;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fishontracker.client.config.TrackerConfig;
@@ -34,6 +36,18 @@ public class FishontrackerClient implements ClientModInitializer {
                             return 1;
                         }))
                 )
+                .then(ClientCommands.literal("export")
+                    .then(ClientCommands.literal("textures")
+                        .executes(context -> {
+                            TextureExportManager.export();
+                            return 1;
+                        }))
+                )
+                .then(ClientCommands.literal("website")
+                    .executes(context -> {
+                        ChatUtil.chatWebsite();
+                        return 1;
+                    }))
             );
         });
     }

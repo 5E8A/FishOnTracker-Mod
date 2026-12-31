@@ -7,7 +7,9 @@ import fishontracker.client.config.TrackerConfig;
 import fishontracker.client.util.ChatUtil;
 import fishontracker.client.util.TextUtil;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -64,23 +66,18 @@ final class ScanExporter {
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
         String json = gson.toJson(finalExport);
 
-        boolean copied = false;
+        Minecraft client = Minecraft.getInstance();
         if (TrackerConfig.INSTANCE.autoCopyToClipboard) {
-            try {
-                java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
-                    .setContents(new java.awt.datatransfer.StringSelection(json), null);
-                copied = true;
-            } catch (Throwable t) {
-                Fishontracker.LOGGER.warn("Clipboard copy failed; saving to file only", t);
-                copied = false;
-            }
+            client.keyboardHandler.setClipboard(json);
         }
         saveToFile(json);
 
         int containerCount = containers.size();
         int uniqueEntries = customById.size() + simpleById.size();
-        String scanMessage = "\u00a7a\u25b6 Scan complete! Recorded " + containerCount + " " + (containerCount == 1 ? "container" : "containers") + " (" + totalQuantity + " " + (totalQuantity == 1 ? "item" : "items") + ", " + uniqueEntries + " unique). " + (copied ? "JSON copied to clipboard & saved to file!" : "JSON saved to file!");
+        String scanMessage = "\u00a7a\u25b6 Scan complete! Recorded " + containerCount + " " + (containerCount == 1 ? "container" : "containers") + " (" + totalQuantity + " " + (totalQuantity == 1 ? "item" : "items") + ", " + uniqueEntries + " unique). " + (TrackerConfig.INSTANCE.autoCopyToClipboard ? "JSON copied to clipboard & saved to file!" : "JSON saved to file!");
         ChatUtil.chat(scanMessage);
+        ChatUtil.chatOpenScanExportsFolder(FabricLoader.getInstance().getConfigDir().resolve("fishontracker/exports"));
+        ChatUtil.chatWebsite();
     }
 
     private void aggregate() {
@@ -145,13 +142,9 @@ final class ScanExporter {
             addSimple(TextUtil.toId(rawName), BaitParser.parseBaitQuantity(stack));
         } else if (ChummerParser.isChummerItem(stack)) {
             addSimple(ChummerParser.getChummerId(stack), stack.getCount());
-        } else if (FishParser.isFishItem(stack)) {
-            Map<String, Object> fishEntry = FishParser.parseFish(stack);
-            if (fishEntry != null) {
-                addSimple(String.valueOf(fishEntry.get("id")), stack.getCount());
-            } else {
-                addSimple(TextUtil.toId(ItemFilter.getItemEffectiveName(stack)), stack.getCount());
-            }
+        } else if (isFishItem(stack)) {
+            // Fish export intentionally disabled.
+            return;
         } else {
             addSimple(TextUtil.toId(ItemFilter.getItemEffectiveName(stack)), stack.getCount());
         }
@@ -174,6 +167,18 @@ final class ScanExporter {
     private void addSimple(String id, int count) {
         simpleById.merge(id, count, Integer::sum);
         totalQuantity += count;
+    }
+
+    private static boolean isFishItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        return stack.is(Items.COD)
+            || stack.is(Items.DYE.white())
+            || stack.is(Items.DYE.black())
+            || stack.is(Items.GOLD_INGOT)
+            || stack.is(Items.DRIED_KELP)
+            || stack.is(Items.PRISMARINE_SHARD)
+            || stack.is(Items.BONE)
+            || stack.is(Items.ROTTEN_FLESH);
     }
 
     /** Reads a "qty" field safely — numbers may arrive as Integer, Long or Double. */
